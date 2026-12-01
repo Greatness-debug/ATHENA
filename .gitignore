@@ -1,0 +1,33 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+
+# Logs
+*.log
+
+# Local databases
+*.db
+*.sqlite3
+
+# Tests and temporary files
+.pytest_cache/
+*.tmp
+.coverage
+dist/
+build/
+*.egg-info/
