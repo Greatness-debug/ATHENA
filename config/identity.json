@@ -1,0 +1,8 @@
+
+{
+    "name": "ATHENA",
+    "wake_phrase": "ATHENA",
+    "greeting": "At your service.",
+    "voice_profile": "Calm, precise, sophisticated British male synthetic voice",
+    "language": "en-GB"
+}
