@@ -1,5 +1,7 @@
+
 from core.permissions import PermissionLevel
 from core.tool_registry import ToolRegistry
+from core.identity import load_identity
 from tools.basic_tools import get_time, simulate_delete_file
 
 
@@ -22,11 +24,14 @@ def build_registry():
 
 
 def main():
+    identity = load_identity()
     registry = build_registry()
 
     print("=" * 40)
-    print("          JARVIS ONLINE")
+    print(f"          {identity.name.upper()} ONLINE")
     print("=" * 40)
+
+    print(f"\n{identity.greeting}")
 
     while True:
         print("\nAvailable commands:")
@@ -47,7 +52,7 @@ def main():
             print(registry.execute("delete_file", file_path))
 
         elif choice == "0":
-            print("JARVIS shutting down.")
+            print(f"{identity.name} shutting down.")
             break
 
         else:
