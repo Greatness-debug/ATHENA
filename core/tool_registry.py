@@ -1,17 +1,31 @@
 from collections.abc import Callable
 
+from core.kill_switch import (
+    CENTRAL_KILL_SWITCH,
+    KillSwitch,
+    KillSwitchEngaged,
+)
 from core.permissions import PermissionLevel, is_authorized
 
 
 ToolHandler = Callable[..., str]
 ApprovalProvider = Callable[[str], str]
 
+STOPPED_MESSAGE = "Blocked: emergency stop is engaged."
+
 
 class ToolRegistry:
 
-    def __init__(self, approval_provider: ApprovalProvider = input):
+    def __init__(
+        self,
+        approval_provider: ApprovalProvider = input,
+        kill_switch: KillSwitch | None = None,
+    ):
         self._tools: dict[str, tuple[PermissionLevel, ToolHandler]] = {}
         self._approval_provider = approval_provider
+        self.kill_switch = (
+            kill_switch if kill_switch is not None else CENTRAL_KILL_SWITCH
+        )
 
     def register(
         self,
@@ -43,6 +57,27 @@ class ToolRegistry:
 
         permission, handler = tool
 
+        try:
+            # A running tool cannot be forced to stop. Registering it
+            # prevents a reset until it has finished.
+            ticket = self.kill_switch.register(lambda: None)
+        except KillSwitchEngaged:
+            return STOPPED_MESSAGE
+
+        try:
+            return self._approve_and_run(name, permission, handler, args, kwargs)
+        finally:
+            self.kill_switch.unregister(ticket)
+
+    def _approve_and_run(
+        self,
+        name: str,
+        permission: PermissionLevel,
+        handler: ToolHandler,
+        args: tuple,
+        kwargs: dict,
+    ) -> str:
+
         approved = permission == PermissionLevel.INDEPENDENT
 
         if not approved:
@@ -57,6 +92,10 @@ class ToolRegistry:
                 isinstance(answer, str)
                 and answer.strip().lower() == "y"
             )
+
+        # The stop may have been pressed while waiting for an answer.
+        if self.kill_switch.is_engaged:
+            return STOPPED_MESSAGE
 
         if not is_authorized(permission, approved=approved):
             return f"Blocked: '{name}' was not approved."

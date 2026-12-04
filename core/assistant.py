@@ -4,6 +4,7 @@ from threading import Event
 from core.ai_provider import AIProvider
 from core.conversation import Conversation
 from core.identity import AssistantIdentity, load_identity
+from core.kill_switch import CENTRAL_KILL_SWITCH, KillSwitch
 from core.system_prompt import build_system_prompt
 
 
@@ -13,6 +14,7 @@ class AssistantEngine:
         self,
         provider: AIProvider,
         identity: AssistantIdentity | None = None,
+        kill_switch: KillSwitch | None = None,
     ):
         if not isinstance(provider, AIProvider):
             raise TypeError("provider must implement AIProvider.")
@@ -25,6 +27,9 @@ class AssistantEngine:
 
         self.provider = provider
         self.identity = identity
+        self.kill_switch = (
+            kill_switch if kill_switch is not None else CENTRAL_KILL_SWITCH
+        )
 
         # Build ATHENA's behavioural instructions.
         self.system_prompt = build_system_prompt(self.identity)
@@ -33,6 +38,7 @@ class AssistantEngine:
         self.conversation = Conversation(
             self.provider,
             self.system_prompt,
+            self.kill_switch,
         )
 
     def stream(
@@ -50,6 +56,9 @@ class AssistantEngine:
         if not message.strip():
             raise ValueError("Message cannot be empty.")
 
+        # Refuse new work straight away while the stop is engaged.
+        self.kill_switch.ensure_clear()
+
         return self.conversation.stream(message.strip(), cancel_event)
 
     def respond(
@@ -64,4 +73,5 @@ class AssistantEngine:
         self.conversation = Conversation(
             self.provider,
             self.system_prompt,
+            self.kill_switch,
         )
