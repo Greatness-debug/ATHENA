@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+from threading import Event
 
 from core.ai_provider import AIProvider
 from core.conversation import Conversation
@@ -33,14 +35,30 @@ class AssistantEngine:
             self.system_prompt,
         )
 
-    def respond(self, message: str) -> str:
+    def stream(
+        self,
+        message: str,
+        cancel_event: Event | None = None,
+    ) -> Iterator[str]:
+        """Return the reply as chunks of text.
+
+        Input is checked immediately, before any chunk is requested.
+        """
         if not isinstance(message, str):
             raise TypeError("Message must be text.")
 
         if not message.strip():
             raise ValueError("Message cannot be empty.")
 
-        return self.conversation.send(message.strip())
+        return self.conversation.stream(message.strip(), cancel_event)
+
+    def respond(
+        self,
+        message: str,
+        cancel_event: Event | None = None,
+    ) -> str:
+        """Return the complete reply as one string."""
+        return "".join(self.stream(message, cancel_event))
 
     def new_conversation(self) -> None:
         self.conversation = Conversation(

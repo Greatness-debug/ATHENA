@@ -1,3 +1,6 @@
+from collections.abc import Iterator
+from contextlib import closing
+from threading import Event
 
 from core.ai_provider import AIProvider, ChatMessage
 
@@ -22,11 +25,33 @@ class Conversation:
         message = ChatMessage(role=role, content=content)
         self.messages.append(message)
 
-    def send(self, content: str) -> str:
-        self.add_message("user", content)
+    def stream(
+        self,
+        content: str,
+        cancel_event: Event | None = None,
+    ) -> Iterator[str]:
+        """Yield the reply in chunks and save the turn once it finishes.
 
-        response = self.provider.generate(self.messages)
+        If the reply is cancelled, fails or is abandoned part-way,
+        neither the user message nor the partial reply is saved.
+        """
+        user_message = ChatMessage(role="user", content=content)
+        request = [*self.messages, user_message]
+        received: list[str] = []
 
-        self.add_message("assistant", response)
+        with closing(self.provider.stream(request, cancel_event)) as chunks:
+            for chunk in chunks:
+                received.append(chunk)
+                yield chunk
 
-        return response
+        # Only reached when the whole reply has arrived.
+        reply = ChatMessage(role="assistant", content="".join(received))
+        self.messages.extend([user_message, reply])
+
+    def send(
+        self,
+        content: str,
+        cancel_event: Event | None = None,
+    ) -> str:
+        """Return the complete reply as one string."""
+        return "".join(self.stream(content, cancel_event))

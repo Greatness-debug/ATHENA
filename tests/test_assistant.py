@@ -1,7 +1,8 @@
+from threading import Event
 
 import pytest
 
-from core.ai_provider import AIProvider
+from core.ai_provider import AIProvider, GenerationCancelled
 from core.assistant import AssistantEngine
 from core.identity import AssistantIdentity
 
@@ -11,9 +12,10 @@ class FakeAIProvider(AIProvider):
     def __init__(self):
         self.received_messages = []
 
-    def generate(self, messages):
+    def _stream_chunks(self, messages, cancel_event):
         self.received_messages = list(messages)
-        return f"ATHENA received: {messages[-1].content}"
+        yield "ATHENA received: "
+        yield messages[-1].content
 
 
 def create_identity():
@@ -87,3 +89,52 @@ def test_invalid_identity_is_rejected():
 
     with pytest.raises(TypeError):
         AssistantEngine(provider, "ATHENA")
+
+
+def test_engine_streams_responses():
+    engine = AssistantEngine(FakeAIProvider(), create_identity())
+
+    chunks = list(engine.stream("  Hello  "))
+
+    assert chunks == ["ATHENA received: ", "Hello"]
+    assert engine.conversation.messages[-1].content == "ATHENA received: Hello"
+
+
+def test_stream_keeps_system_prompt():
+    provider = FakeAIProvider()
+    engine = AssistantEngine(provider, create_identity())
+
+    list(engine.stream("Hello"))
+
+    assert provider.received_messages[0].content == engine.system_prompt
+
+
+@pytest.mark.parametrize("message, error", [("   ", ValueError), (5, TypeError)])
+def test_stream_rejects_bad_input_immediately(message, error):
+    engine = AssistantEngine(FakeAIProvider(), create_identity())
+
+    with pytest.raises(error):
+        engine.stream(message)
+
+
+def test_engine_propagates_cancellation():
+    engine = AssistantEngine(FakeAIProvider(), create_identity())
+    cancel = Event()
+    stream = engine.stream("Hello", cancel)
+
+    next(stream)
+    cancel.set()
+
+    with pytest.raises(GenerationCancelled):
+        next(stream)
+
+    assert len(engine.conversation.messages) == 1
+
+
+def test_respond_honours_cancellation():
+    engine = AssistantEngine(FakeAIProvider(), create_identity())
+    cancel = Event()
+    cancel.set()
+
+    with pytest.raises(GenerationCancelled):
+        engine.respond("Hello", cancel)
