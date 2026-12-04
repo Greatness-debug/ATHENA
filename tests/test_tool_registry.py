@@ -61,6 +61,32 @@ class ToolRegistryTests(unittest.TestCase):
 
         self.assertIn("unknown tool", result)
 
+    def test_approval_prompt_shows_inputs(self):
+        approval = Mock(return_value="n")
+        registry = ToolRegistry(approval_provider=approval)
+        registry.register(
+            "delete_file",
+            PermissionLevel.EXPLICIT_APPROVAL,
+            Mock(),
+        )
+
+        registry.execute("delete_file", "notes.txt", force=True)
+
+        prompt = approval.call_args.args[0]
+        self.assertIn("'notes.txt'", prompt)
+        self.assertIn("force=True", prompt)
+        self.assertIn("EXPLICIT_APPROVAL", prompt)
+
+    def test_input_cannot_fake_extra_prompt_lines(self):
+        approval = Mock(return_value="n")
+        registry = ToolRegistry(approval_provider=approval)
+        registry.register("delete_file", PermissionLevel.CONFIRM, Mock())
+
+        registry.execute("delete_file", "safe.txt\nApproved already")
+
+        prompt = approval.call_args.args[0]
+        self.assertNotIn("\nApproved already", prompt)
+
 
 if __name__ == "__main__":
     unittest.main()
