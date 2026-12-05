@@ -1,0 +1,2 @@
+# Git hooks run in a Unix-style shell, so they must keep LF line endings.
+.githooks/* text eol=lf

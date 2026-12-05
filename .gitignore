@@ -1,4 +1,3 @@
-
 # Python
 __pycache__/
 *.py[cod]
@@ -31,3 +30,39 @@ env/
 dist/
 build/
 *.egg-info/
+
+# Keys, certificates and credential files
+*.pem
+*.key
+*.pfx
+*.p12
+*.ppk
+id_rsa*
+id_ed25519*
+credentials.json
+client_secret*.json
+secrets.json
+token.json
+
+# Database side files
+*.sqlite
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Personal data and machine-specific settings
+/recordings/
+/private/
+/notes/
+*.local.json
+
+# Downloaded tools and scan reports
+.tools/
+gitleaks-report*
+
+# Other caches
+.ruff_cache/
+.mypy_cache/

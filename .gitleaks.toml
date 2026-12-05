@@ -1,0 +1,6 @@
+# ATHENA secret-scanning rules: the standard Gitleaks rule set.
+# Add exceptions only after confirming a finding is harmless, and explain why.
+title = "ATHENA Gitleaks configuration"
+
+[extend]
+useDefault = true

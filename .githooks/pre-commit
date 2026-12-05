@@ -1,0 +1,30 @@
+#!/bin/sh
+# ATHENA secret check. A commit is allowed only if the pinned Gitleaks says it is clean.
+# Activate once per copy of the project:  git config core.hooksPath .githooks
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+DIR="$ROOT/.tools/gitleaks-8.30.1"
+
+if [ -f "$DIR/gitleaks.exe" ]; then
+    GITLEAKS="$DIR/gitleaks.exe"
+elif [ -f "$DIR/gitleaks" ]; then
+    GITLEAKS="$DIR/gitleaks"
+else
+    echo "COMMIT BLOCKED: Gitleaks 8.30.1 is not installed." >&2
+    echo "Run: python -m security.install_gitleaks" >&2
+    exit 1
+fi
+
+"$GITLEAKS" git --pre-commit --staged --redact --no-banner --verbose \
+    --ignore-gitleaks-allow --exit-code 10 --config "$ROOT/.gitleaks.toml" .
+STATUS=$?
+
+if [ "$STATUS" -eq 10 ]; then
+    echo "COMMIT BLOCKED: possible secret found in the staged changes." >&2
+    exit 1
+fi
+if [ "$STATUS" -ne 0 ]; then
+    echo "COMMIT BLOCKED: the secret scan did not complete (exit $STATUS)." >&2
+    exit 1
+fi
+exit 0
