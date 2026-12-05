@@ -3,6 +3,7 @@ from core.tool_registry import ToolRegistry
 from core.identity import load_identity
 from core.kill_switch import CENTRAL_KILL_SWITCH
 from tools.basic_tools import get_time, simulate_delete_file
+from ui.emergency_hotkey import EmergencyStopListener, load_hotkey
 
 
 def build_registry():
@@ -23,6 +24,22 @@ def build_registry():
     return registry
 
 
+def start_emergency_hotkey() -> EmergencyStopListener:
+    hotkey, warning = load_hotkey()
+    listener = EmergencyStopListener(hotkey)
+
+    if warning:
+        print(f"WARNING: {warning}")
+
+    if listener.start():
+        print(f"Emergency stop shortcut: {hotkey.label}")
+    else:
+        print(f"WARNING: emergency shortcut unavailable. {listener.error}")
+        print("Menu option 3 still works.")
+
+    return listener
+
+
 def main():
     identity = load_identity()
     registry = build_registry()
@@ -33,6 +50,15 @@ def main():
 
     print(f"\n{identity.greeting}")
 
+    listener = start_emergency_hotkey()
+
+    try:
+        run_menu(identity, registry)
+    finally:
+        listener.stop()
+
+
+def run_menu(identity, registry):
     while True:
         print("\nAvailable commands:")
         print("1. Get current time")
