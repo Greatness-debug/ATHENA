@@ -1,0 +1,4 @@
+# Speech model files are large and downloaded on each computer.
+# Never commit them.
+*
+!.gitignore

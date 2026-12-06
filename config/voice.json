@@ -1,0 +1,16 @@
+{
+    "push_to_talk_key": "ctrl+alt+v",
+    "input_device": null,
+    "output_device": null,
+    "max_record_seconds": 30,
+    "min_record_seconds": 0.4,
+    "silence_level": 0.004,
+    "transcribe_timeout": 60,
+    "whisper_model": "small.en",
+    "whisper_dir": "models/whisper",
+    "kokoro_model": "models/kokoro/kokoro-v1.0.int8.onnx",
+    "kokoro_voices": "models/kokoro/voices-v1.0.bin",
+    "voice": "bf_alice+af_heart",
+    "speech_speed": 1.0
+}
+

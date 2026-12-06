@@ -7,6 +7,7 @@ from core.kill_switch import CENTRAL_KILL_SWITCH
 from tools.basic_tools import get_time, simulate_delete_file
 from ui.emergency_hotkey import EmergencyStopListener, load_hotkey
 from ui.text_chat import run_chat
+from ui.voice_chat import build_voice, run_voice_chat
 
 
 def build_registry():
@@ -76,6 +77,7 @@ def run_menu(identity, registry):
         print("3. EMERGENCY STOP")
         print("4. Reset emergency stop")
         print(f"5. Talk to {identity.name}")
+        print(f"6. Talk to {identity.name} by voice")
         print("0. Exit")
 
         choice = input("\nSelect a command: ").strip()
@@ -114,6 +116,18 @@ def run_menu(identity, registry):
                 continue
 
             run_chat(engine)
+
+        elif choice == "6":
+            try:
+                if engine is None:
+                    engine = build_engine(identity)
+
+                session, key = build_voice(engine)
+            except ValueError as error:
+                print(f"Voice unavailable: {error}")
+                continue
+
+            run_voice_chat(session, key)
 
         elif choice == "0":
             print(f"{identity.name} shutting down.")

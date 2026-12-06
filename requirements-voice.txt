@@ -1,0 +1,5 @@
+# ATHENA voice: install with  pip install -r requirements-voice.txt
+faster-whisper
+kokoro-onnx
+sounddevice
+numpy
