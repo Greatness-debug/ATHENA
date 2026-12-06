@@ -1,0 +1,9 @@
+{
+    "base_url": "http://127.0.0.1:11434",
+    "model": "qwen3.5:4b-q4_K_M",
+    "num_ctx": 4096,
+    "keep_alive": "5m",
+    "connect_timeout": 5,
+    "read_timeout": 60,
+    "deadline": 300
+}
